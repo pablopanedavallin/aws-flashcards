@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AWS Certification Flashcards</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #1a1a2e; color: #eee; min-height: 100vh; }
+.header { background: #ffffff; padding: 20px; text-align: center; border-bottom: 2px solid #0f3460; }
+.header h1 { color: #FF9900; font-size: 1.8rem; }
+.header p { color: #555; margin-top: 5px; }
+.header .credit { color: #e94560; font-size: 0.85rem; margin-top: 3px; }
+.tabs { display: flex; justify-content: center; gap: 0; background: #16213e; border-bottom: 2px solid #0f3460; }
+.tab-btn { padding: 14px 28px; border: none; background: transparent; color: #FF9900; font-size: 0.95rem; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.3s; font-weight: 500; }
+.tab-btn:hover { color: #eee; background: rgba(233,69,96,0.1); }
+.tab-btn.active { color: #e94560; border-bottom-color: #e94560; background: rgba(233,69,96,0.05); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.controls { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 20px; background: #16213e; }
+.controls button { padding: 8px 16px; border: none; border-radius: 20px; cursor: pointer; font-size: 0.85rem; transition: all 0.3s; background: #FF9900; color: #fff; }
+.controls button:hover, .controls button.active { background: #FF9900; color: #fff; }
+.stats { text-align: center; padding: 10px; color: #aaa; font-size: 0.9rem; }
+.stats span { color: #e94560; font-weight: bold; }
+.card-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; padding: 20px; max-width: 1400px; margin: 0 auto; }
+.flip-card { perspective: 1000px; height: 220px; cursor: pointer; }
+.flip-card-inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s; transform-style: preserve-3d; border-radius: 12px; }
+.flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+.flip-card-front, .flip-card-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; justify-content: center; overflow-y: auto; }
+.flip-card-front { background: linear-gradient(135deg, #1a3a5c, #1e4976); border: 1px solid #2a5a8a; }
+.flip-card-back { background: linear-gradient(135deg, #1a1a2e, #16213e); border: 1px solid #e94560; transform: rotateY(180deg); }
+.flip-card-front h3 { color: #e94560; font-size: 0.75rem; text-transform: uppercase; margin-bottom: 10px; letter-spacing: 1px; }
+.flip-card-front p { font-size: 1rem; line-height: 1.4; }
+.flip-card-back p { font-size: 0.9rem; line-height: 1.5; color: #ccc; }
+.flip-card-back strong { color: #e94560; }
+.hint { position: absolute; bottom: 10px; right: 15px; font-size: 0.7rem; color: #555; }
+.flip-card .star { position: absolute; top: 10px; right: 15px; font-size: 1.2rem; display: none; }
+.flip-card.reviewed .star { display: block; }
+.progress-bar { height: 4px; background: #0f3460; margin: 0 20px; border-radius: 2px; }
+.progress-fill { height: 100%; background: #e94560; border-radius: 2px; transition: width 0.3s; }
+.search { padding: 10px 20px; display: flex; justify-content: center; }
+.search input { padding: 10px 20px; border-radius: 20px; border: 1px solid #0f3460; background: #16213e; color: #eee; width: 100%; max-width: 400px; font-size: 0.9rem; }
+.search input::placeholder { color: #555; }
+.shuffle-btn { position: fixed; bottom: 20px; right: 20px; background: #e94560; color: #fff; border: none; border-radius: 50%; width: 50px; height: 50px; font-size: 1.2rem; cursor: pointer; box-shadow: 0 4px 15px rgba(233,69,96,0.4); }
+.placeholder { text-align: center; padding: 80px 20px; color: #555; font-size: 1.2rem; }
+.placeholder h2 { color: #e94560; margin-bottom: 10px; }
+.auth-bar { position: absolute; top: 15px; right: 20px; display: flex; align-items: center; gap: 10px; font-size: 0.85rem; }
+.auth-bar img { width: 28px; height: 28px; border-radius: 50%; }
+.auth-bar button { padding: 6px 14px; border: none; border-radius: 16px; cursor: pointer; font-size: 0.8rem; background: #FF9900; color: #fff; }
+.header { position: relative; }
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<div class="header">
+<div class="auth-bar" id="authBar">
+<button onclick="signIn()">Sign in with Google</button>
+</div>
+<h1>☁️ AWS Certification Flashcards</h1>
+<p class="credit">Ideated by Pañeda, @ppanedav</p>
+<p>Click any card to flip. Filter by category. Track your progress.</p>
+</div>
+<div class="tabs">
+<button class="tab-btn active" onclick="switchTab('saa')">Solutions Architect Associate</button>
+<button class="tab-btn" onclick="switchTab('clf')">Cloud Practitioner</button>
+<button class="tab-btn" onclick="switchTab('aif')">AI Practitioner</button>
+</div>
+
+<div class="tab-content active" id="tab-saa">
+<div class="search"><input type="text" id="searchInput-saa" placeholder="🔍 Search cards..."></div>
+<div class="controls" id="filters-saa"></div>
+<div class="stats">Showing <span id="showing-saa">0</span> of <span id="total-saa">0</span> cards | <span id="flippedCount-saa">0</span> reviewed</div>
+<div class="progress-bar"><div class="progress-fill" id="progressFill-saa"></div></div>
+<div class="card-container" id="cardContainer-saa"></div>
+</div>
+
+<div class="tab-content" id="tab-clf">
+<div class="placeholder"><h2>☁️ Cloud Practitioner (CLF-C02)</h2><p>Cards coming soon — content will be added later.</p></div>
+</div>
+
+<div class="tab-content" id="tab-aif">
+<div class="placeholder"><h2>🤖 AI Practitioner (AIF-C01)</h2><p>Cards coming soon — content will be added later.</p></div>
+</div>
+
+<button class="shuffle-btn" onclick="shuffleCards()" title="Shuffle">🔀</button>
+<script>
+const certData = {
+saa: [
+{cat:"IAM",q:"What is the principle of least privilege?",a:"Give users/roles the <strong>minimum permissions</strong> needed to perform their tasks. Never grant more access than required."},
+{cat:"IAM",q:"What's the difference between IAM Roles and Resource-Based Policies for cross-account access?",a:"<strong>Role</strong>: User assumes role, gives up original permissions.<br><strong>Resource policy</strong>: User retains original permissions AND gains resource access. Supported by S3, SNS, SQS, Lambda, KMS."},
+{cat:"IAM",q:"What are IAM Policy evaluation rules?",a:"1. All requests <strong>denied by default</strong><br>2. Explicit Allow overrides default deny<br>3. Explicit <strong>Deny ALWAYS wins</strong> over any Allow<br>4. Permissions boundaries limit max permissions"},
+{cat:"IAM",q:"What is aws:PrincipalOrgID condition?",a:"Restricts resource access to <strong>only accounts that are members</strong> of your AWS Organization. Used in resource-based policies (S3, SQS, etc)."},
+{cat:"IAM",q:"IAM Credentials Report vs Access Advisor?",a:"<strong>Credentials Report</strong>: Account-level, lists all users + credential status.<br><strong>Access Advisor</strong>: User-level, shows services accessed and when last used."},
+{cat:"IAM",q:"What MFA options are available in AWS?",a:"• Virtual MFA (Authenticator apps)<br>• U2F Security Key (YubiKey)<br>• Hardware Key Fob<br>• SurePassID (GovCloud)"},
+{cat:"IAM",q:"What is an IAM Permissions Boundary?",a:"Sets the <strong>maximum permissions</strong> an IAM entity can have. Even if a policy grants broader access, the boundary limits it. Used to delegate admin safely."},
+{cat:"EC2",q:"EC2 Instance Types: When to use Compute Optimized (C)?",a:"Batch processing, media transcoding, HPC, scientific modeling, ML inference, gaming servers. <strong>High-performance processors</strong> needed."},
+{cat:"EC2",q:"What's the difference between Spot Instances and Spot Fleet?",a:"<strong>Spot Instance</strong>: Single instance, can be interrupted.<br><strong>Spot Fleet</strong>: Collection of Spot + optional On-Demand. Strategies: lowestPrice, diversified, capacityOptimized, priceCapacityOptimized."},
+{cat:"EC2",q:"EC2 Hibernate – Requirements?",a:"• Supported instance families (C, M, R)<br>• RAM < 150 GB<br>• Root EBS volume must be <strong>encrypted</strong><br>• Not available for Spot instances<br>• Max 60 days hibernation"},
+{cat:"EC2",q:"Security Groups vs NACLs?",a:"<strong>SG</strong>: Instance-level, Allow only, Stateful, all rules evaluated.<br><strong>NACL</strong>: Subnet-level, Allow+Deny, Stateless, rules in number order (first match wins)."},
+{cat:"EC2",q:"EC2 Placement Groups – 3 strategies?",a:"<strong>Cluster</strong>: Same rack, low latency (HPC).<br><strong>Spread</strong>: Different hardware, max 7/AZ (critical apps).<br><strong>Partition</strong>: Different racks, up to 7 partitions/AZ (Hadoop, Kafka)."},
+{cat:"EC2",q:"When to use Dedicated Hosts vs Dedicated Instances?",a:"<strong>Dedicated Hosts</strong>: Full physical server, BYOL licensing, socket/core visibility, compliance.<br><strong>Dedicated Instances</strong>: Hardware isolation only, no server control, no BYOL."},
+{cat:"EC2",q:"EBS Volume Types – Which can be boot volumes?",a:"Only <strong>gp2/gp3</strong> (General Purpose SSD) and <strong>io1/io2</strong> (Provisioned IOPS SSD) can be boot volumes. st1/sc1 (HDD) CANNOT."},
+{cat:"EC2",q:"EBS Multi-Attach – What is it?",a:"Attach same <strong>io1/io2</strong> EBS volume to multiple EC2 instances in the <strong>same AZ</strong> (up to 16). Must use cluster-aware file system. Use case: high-availability clustered apps."},
+{cat:"EC2",q:"EBS vs EFS vs Instance Store?",a:"<strong>EBS</strong>: Single AZ, block storage, persistent.<br><strong>EFS</strong>: Multi-AZ, NFS, Linux only, shared.<br><strong>Instance Store</strong>: Ephemeral, highest IOPS, lost on stop/terminate."},
+{cat:"EC2",q:"EC2 Instance Metadata Service (IMDS)?",a:"URL: <strong>http://169.254.169.254/latest/meta-data/</strong><br>IMDSv2 (recommended): Requires session token (PUT then GET). Provides: instance ID, AMI, IAM role credentials, user-data, public IP."},
+{cat:"EC2",q:"EC2 Capacity Reservations vs Reserved Instances?",a:"<strong>Reserved Instances</strong>: Billing discount, may or may not reserve capacity.<br><strong>Capacity Reservations</strong>: Guarantee capacity in AZ, no billing discount. Combine both for discount + guaranteed capacity."},
+{cat:"EC2",q:"What is EC2 Image Builder?",a:"Automate creation, testing, and distribution of <strong>AMIs</strong> (or container images). Pipeline: Base OS → build components → test → distribute. Can run on schedule. Free (pay for underlying resources)."},
+{cat:"ELB & ASG",q:"ALB vs NLB vs GWLB?",a:"<strong>ALB</strong>: Layer 7, HTTP routing, path/host-based.<br><strong>NLB</strong>: Layer 4, TCP/UDP, static IP, extreme performance.<br><strong>GWLB</strong>: Layer 3, GENEVE protocol, 3rd party firewalls/IDS."},
+{cat:"ELB & ASG",q:"What is SNI (Server Name Indication)?",a:"Allows <strong>multiple SSL certificates</strong> on one load balancer. Client specifies hostname in TLS handshake → server picks correct cert. Works on ALB, NLB, CloudFront. NOT on CLB."},
+{cat:"ELB & ASG",q:"Cross-Zone Load Balancing – defaults?",a:"<strong>ALB</strong>: Enabled by default (free).<br><strong>NLB/GWLB</strong>: Disabled by default (charges if enabled).<br><strong>CLB</strong>: Disabled by default (free if enabled)."},
+{cat:"ELB & ASG",q:"ASG Scaling Policies – 4 types?",a:"<strong>Target Tracking</strong>: Maintain metric at target (e.g., CPU 40%).<br><strong>Step/Simple</strong>: Scale on CloudWatch alarm.<br><strong>Scheduled</strong>: Scale at known times.<br><strong>Predictive</strong>: ML-based forecast."},
+{cat:"ELB & ASG",q:"What is Connection Draining / Deregistration Delay?",a:"Time for <strong>in-flight requests to complete</strong> while instance is deregistering. Default 300 sec (1-3600). Set low for short requests. Set 0 to disable."},
+{cat:"ELB & ASG",q:"What is an ASG Lifecycle Hook?",a:"Allows running custom actions <strong>before instance goes InService</strong> (Pending:Wait) or <strong>before termination</strong> (Terminating:Wait). Use for: install software, pull logs, cleanup."},
+{cat:"RDS & Aurora",q:"RDS Read Replicas vs Multi-AZ?",a:"<strong>Read Replicas</strong>: ASYNC, up to 15, for read scaling, can be cross-region, can be promoted.<br><strong>Multi-AZ</strong>: SYNC, standby NOT readable, for disaster recovery, automatic failover."},
+{cat:"RDS & Aurora",q:"Aurora – Key performance numbers?",a:"• <strong>5x MySQL</strong>, 3x PostgreSQL performance<br>• 6 copies across 3 AZs (4/6 writes, 3/6 reads)<br>• Up to 15 read replicas (sub-10ms lag)<br>• Failover < 30 seconds<br>• Storage: 10GB → 128TB auto-grow"},
+{cat:"RDS & Aurora",q:"What is Amazon RDS Proxy?",a:"Fully managed DB proxy. <strong>Pools connections</strong>, reduces failover time by 66%. Serverless, auto-scaling, multi-AZ. Enforces IAM auth. <strong>Never publicly accessible</strong> (VPC only). Great for Lambda."},
+{cat:"RDS & Aurora",q:"Aurora Global Database?",a:"1 primary region (read/write) + up to 5 secondary regions (read-only). Replication lag <strong>< 1 second</strong>. Promoting secondary: <strong>RTO < 1 minute</strong>. Use case: Global DR and low-latency reads."},
+{cat:"RDS & Aurora",q:"ElastiCache Redis vs Memcached?",a:"<strong>Redis</strong>: Multi-AZ, replicas, persistence, backup, complex data types, encryption.<br><strong>Memcached</strong>: Multi-threaded, sharding, no persistence, no backup, simple key-value."},
+{cat:"RDS & Aurora",q:"RDS Storage Auto Scaling triggers?",a:"Automatically scales when:<br>• Free storage < 10% of allocated<br>• Low-storage lasts ≥ 5 minutes<br>• 6 hours since last modification<br>Must set <strong>Maximum Storage Threshold</strong>."},
+{cat:"Route 53",q:"CNAME vs Alias record?",a:"<strong>CNAME</strong>: Maps name→name, CANNOT be used at zone apex, costs money.<br><strong>Alias</strong>: Maps name→AWS resource, works at zone apex, FREE, native health check."},
+{cat:"Route 53",q:"Route 53 Failover Routing?",a:"Active-passive setup. Primary resource with <strong>mandatory health check</strong>. If unhealthy → Route 53 returns secondary (DR) resource. Use case: Disaster recovery."},
+{cat:"Route 53",q:"Route 53 Geolocation vs Geoproximity?",a:"<strong>Geolocation</strong>: Route by user's country/continent (must have default for no-match).<br><strong>Geoproximity</strong>: Route by geographic distance + bias value to shift traffic. Requires Traffic Flow."},
+{cat:"Route 53",q:"How to health-check private resources?",a:"Route 53 health checkers are public → can't reach private endpoints. Solution: Create <strong>CloudWatch Alarm</strong> monitoring the resource → Route 53 health check watches the alarm."},
+{cat:"Route 53",q:"What can an Alias record target?",a:"ELB, CloudFront, API Gateway, Elastic Beanstalk, S3 website, VPC Interface Endpoint, Global Accelerator, Route 53 record (same zone). <strong>Cannot target EC2 DNS name</strong>."},
+{cat:"S3",q:"S3 Storage Classes – availability comparison?",a:"Standard: 99.99% | Standard-IA: 99.9% | One Zone-IA: 99.5% | Glacier Instant: 99.9% | Glacier Flexible: 99.99% | Deep Archive: 99.99% | Intelligent-Tiering: 99.9%<br>All: <strong>11 9's durability</strong>."},
+{cat:"S3",q:"S3 Replication – key rules?",a:"• Must enable versioning on both buckets<br>• Only NEW objects replicated (use Batch Replication for existing)<br>• No chaining (A→B→C won't replicate A to C)<br>• Delete markers optionally replicated<br>• Permanent deletes NOT replicated"},
+{cat:"S3",q:"S3 Performance baseline?",a:"<strong>3,500 PUT/COPY/POST/DELETE</strong> + <strong>5,500 GET/HEAD</strong> per prefix per second. No limit on prefixes. Spread across prefixes for maximum performance."},
+{cat:"S3",q:"SSE-KMS limitation on S3?",a:"KMS has API quota: <strong>5,500-30,000 req/s</strong> (region-dependent). Each S3 upload/download calls KMS (GenerateDataKey/Decrypt). High-throughput buckets may get throttled."},
+{cat:"S3",q:"S3 Object Lock modes?",a:"<strong>Compliance</strong>: Nobody can delete/overwrite (not even root) during retention.<br><strong>Governance</strong>: Most users can't, but special IAM permissions can override.<br><strong>Legal Hold</strong>: Indefinite, no retention period, removable with permission."},
+{cat:"S3",q:"S3 Lifecycle Rules – Exam scenarios?",a:"Scenario: 'Recover deleted objects within 30 days' → Enable versioning + delete old versions after 30 days.<br>Scenario: 'Archive after 180 days' → Transition to Standard-IA at 60, Glacier at 180."},
+{cat:"S3",q:"What is S3 Object Lambda?",a:"Use Lambda to <strong>modify objects before retrieval</strong>. Requires S3 Access Point + S3 Object Lambda Access Point. Use cases: Redact PII, convert formats, resize images on-the-fly."},
+{cat:"CloudFront",q:"CloudFront vs Global Accelerator?",a:"<strong>CloudFront</strong>: Caches content at edge, HTTP/HTTPS, dynamic IPs.<br><strong>Global Accelerator</strong>: Proxies packets (no caching), TCP/UDP, 2 static Anycast IPs, < 1 min failover."},
+{cat:"CloudFront",q:"CloudFront Functions vs Lambda@Edge?",a:"<strong>CF Functions</strong>: JavaScript, < 1ms, millions req/s, Viewer events only, no network access.<br><strong>Lambda@Edge</strong>: Node.js/Python, 5-10s, all 4 events, network + body access. CF Functions = 1/6 cost."},
+{cat:"CloudFront",q:"What is OAC (Origin Access Control)?",a:"Restricts S3 bucket access so it's <strong>only accessible through CloudFront</strong> (not directly). Replaces legacy OAI. S3 bucket policy grants access to CloudFront distribution."},
+{cat:"CloudFront",q:"CloudFront Signed URLs vs Signed Cookies?",a:"<strong>Signed URL</strong>: Access to ONE individual file.<br><strong>Signed Cookies</strong>: Access to MULTIPLE files (e.g., all videos for a subscriber). Both use CloudFront key pairs."},
+{cat:"VPC",q:"VPC Endpoints – Gateway vs Interface?",a:"<strong>Gateway</strong> (free): S3 + DynamoDB only, route table entry, no SG needed.<br><strong>Interface</strong> ($): ENI with private IP, most AWS services, uses Security Groups, powered by PrivateLink."},
+{cat:"VPC",q:"Transit Gateway – what problem does it solve?",a:"<strong>Hub-and-spoke</strong> for thousands of VPCs + on-premises. Eliminates complex peering mesh. Supports: VPN, Direct Connect Gateway, cross-region peering, IP Multicast, route tables for isolation."},
+{cat:"VPC",q:"Direct Connect – key facts?",a:"• Dedicated private connection to AWS<br>• Lead time: <strong>> 1 month</strong><br>• NOT encrypted (add VPN over DX for encryption)<br>• DX Gateway for multi-region<br>• Use Site-to-Site VPN as backup"},
+{cat:"VPC",q:"VPC Flow Logs – troubleshooting pattern?",a:"Inbound ACCEPT + Outbound REJECT = <strong>NACL issue</strong> (SG is stateful, would allow return).<br>Inbound REJECT = NACL or SG.<br>Query with: Athena (S3) or CloudWatch Logs Insights."},
+{cat:"VPC",q:"How many IPs does AWS reserve per subnet?",a:"<strong>5 IPs</strong> (first 4 + last 1):<br>.0 = Network<br>.1 = VPC Router<br>.2 = DNS<br>.3 = Future use<br>.255 = Broadcast<br>Exam tip: Need 29 IPs → use /26 (64-5=59), NOT /27 (32-5=27)."},
+{cat:"VPC",q:"NAT Gateway vs NAT Instance?",a:"<strong>NAT Gateway</strong>: Managed, HA in AZ, 5-45 Gbps, no SG, no SSH.<br><strong>NAT Instance</strong>: Self-managed EC2, must disable source/dest check, can use as bastion. Deploy NAT GW per AZ for HA."},
+{cat:"VPC",q:"AWS PrivateLink (VPC Endpoint Services)?",a:"Expose your service to <strong>other VPCs privately</strong> (no peering, no NAT, no IGW). Provider: NLB → service. Consumer: Interface Endpoint → NLB. Most secure way to share services across accounts."},
+{cat:"VPC",q:"VPC Peering – key limitations?",a:"• NOT transitive (A↔B, B↔C ≠ A↔C)<br>• No overlapping CIDR<br>• Works cross-region and cross-account<br>• Must update route tables in BOTH VPCs<br>• Can reference peer SG (same region only)"},
+{cat:"VPC",q:"Site-to-Site VPN – key facts?",a:"• Encrypted over public internet<br>• Setup in minutes (vs DX months)<br>• Customer Gateway (on-prem) + Virtual Private Gateway (AWS)<br>• Supports BGP or static routing<br>• Can run over DX for encrypted private connection"},
+{cat:"VPC",q:"What is AWS Network Firewall?",a:"Managed Layer 3-7 firewall for <strong>entire VPC</strong>. Stateful/stateless rules, IDS/IPS, domain filtering. Deployed in its own subnet. Use with Firewall Manager for multi-account. More powerful than NACLs."},
+{cat:"Serverless",q:"Lambda limits to remember?",a:"• Timeout: <strong>15 min</strong> max<br>• Memory: 128 MB – 10 GB<br>• /tmp storage: 512 MB – 10 GB<br>• Concurrency: 1000 default<br>• Deployment: 50 MB zip, 250 MB uncompressed, 10 GB container"},
+{cat:"Serverless",q:"Lambda Cold Start solutions?",a:"<strong>Provisioned Concurrency</strong>: Pre-warm instances, no cold starts, auto-scaling.<br><strong>SnapStart</strong> (Java/Python/.NET): Pre-initialized snapshot, up to 10x faster boot. VPC cold starts reduced since 2019."},
+{cat:"Serverless",q:"DynamoDB – Provisioned vs On-Demand?",a:"<strong>Provisioned</strong>: Specify RCU/WCU, auto-scaling available, cheaper for predictable workloads.<br><strong>On-Demand</strong>: Auto-scales instantly, no planning, 2.5x more expensive. Good for unpredictable/spiky traffic."},
+{cat:"Serverless",q:"DynamoDB DAX vs ElastiCache?",a:"<strong>DAX</strong>: In-memory cache for DynamoDB, microsecond latency, individual objects + query cache.<br><strong>ElastiCache</strong>: For aggregation results, complex computations. Use DAX for DynamoDB, ElastiCache for computed results."},
+{cat:"Serverless",q:"API Gateway endpoint types?",a:"<strong>Edge-Optimized</strong> (default): Via CloudFront edges, for global clients.<br><strong>Regional</strong>: Same region, can combine with own CloudFront.<br><strong>Private</strong>: VPC only, via Interface Endpoint + resource policy."},
+{cat:"Serverless",q:"Step Functions – Standard vs Express?",a:"<strong>Standard</strong>: Up to 1 year, exactly-once, 2000/s start rate, audit history.<br><strong>Express</strong>: Up to 5 min, at-least-once (async) or at-most-once (sync), 100,000/s, high-volume event processing."},
+{cat:"Serverless",q:"AppSync – what is it?",a:"Managed <strong>GraphQL</strong> API service. Real-time with WebSocket. Offline data sync (Amplify). Data sources: DynamoDB, Lambda, Aurora, HTTP, OpenSearch. Cognito/IAM/API key auth."},
+{cat:"Serverless",q:"Lambda Destinations vs DLQ?",a:"<strong>Destinations</strong>: Route async results (success OR failure) to SQS, SNS, Lambda, EventBridge. Recommended over DLQ.<br><strong>DLQ</strong>: Only for failures, only SQS/SNS. Destinations give more context + success routing."},
+{cat:"Serverless",q:"DynamoDB Global Tables?",a:"Multi-region, multi-active (read/write in any region). <strong>Active-Active</strong> replication. Must enable Streams. Last-writer-wins conflict resolution. Use case: Low-latency global apps."},
+{cat:"Serverless",q:"DynamoDB Streams vs Kinesis Data Streams for DynamoDB?",a:"<strong>DDB Streams</strong>: 24h retention, 2 consumers max, Lambda triggers.<br><strong>Kinesis for DDB</strong>: 1 year retention, unlimited consumers, enhanced fan-out. Choose Kinesis for more consumers/longer retention."},
+{cat:"Containers",q:"ECS – EC2 vs Fargate launch type?",a:"<strong>EC2</strong>: You manage instances, run ECS Agent, more control, can use reserved/spot.<br><strong>Fargate</strong>: Serverless, no EC2 to manage, pay per task CPU/RAM. Fargate + EFS = serverless persistent storage."},
+{cat:"Containers",q:"ECS Task Role vs EC2 Instance Profile?",a:"<strong>Instance Profile</strong>: Used by ECS Agent (pull images, send logs, access secrets).<br><strong>Task Role</strong>: Per-task permissions for your application code. Different tasks can have different roles."},
+{cat:"Containers",q:"ECS Auto Scaling – task vs instance level?",a:"<strong>Task-level</strong>: Service Auto Scaling (CPU, Memory, ALB requests).<br><strong>Instance-level</strong> (EC2 type): ASG or Cluster Capacity Provider. Fargate auto-scaling is much simpler (just tasks)."},
+{cat:"Messaging",q:"SQS Visibility Timeout?",a:"After consumer receives message, it's <strong>invisible to others</strong> for this duration (default 30s, max 12h). If not deleted in time → message reappears. Call ChangeMessageVisibility to extend."},
+{cat:"Messaging",q:"SQS FIFO – Deduplication methods?",a:"<strong>Content-based</strong>: SHA-256 hash of body (5 min window).<br><strong>Deduplication ID</strong>: Explicit ID provided by producer.<br>Throughput: 300 msg/s (3000 with batching). Message Group ID for ordering."},
+{cat:"Messaging",q:"SNS Fan-out pattern?",a:"SNS topic → multiple SQS queues. Fully decoupled, no data loss. Use case: S3 event → SNS → multiple queues for different processing. SQS queues need <strong>access policy</strong> allowing SNS to write."},
+{cat:"Messaging",q:"Kinesis Data Streams vs Firehose?",a:"<strong>Streams</strong>: Real-time (~200ms), replay, 1-365 day retention, manage shards.<br><strong>Firehose</strong>: Near real-time (60s buffer), no replay, serverless, auto-scaling. Firehose → S3/Redshift/OpenSearch."},
+{cat:"Messaging",q:"When to use Amazon MQ?",a:"When migrating on-premises apps using <strong>open protocols</strong> (MQTT, AMQP, STOMP, OpenWire). Managed ActiveMQ/RabbitMQ. Doesn't scale like SQS/SNS. Runs on servers, Multi-AZ failover."},
+{cat:"Messaging",q:"EventBridge – key capabilities?",a:"• Default bus (AWS events) + custom buses + partner buses<br>• Schema Registry (auto-discover event schemas)<br>• Archive & Replay events<br>• 100+ AWS service sources<br>• Resource-based policies for cross-account<br>• Cron/rate scheduling"},
+{cat:"Messaging",q:"SQS Dead Letter Queue (DLQ)?",a:"Messages that fail processing after <strong>MaxReceiveCount</strong> attempts go to DLQ. Same type as source (Standard→Standard, FIFO→FIFO). Set retention to 14 days. Redrive to source queue after fixing."},
+{cat:"Messaging",q:"SNS FIFO topics?",a:"Ordering by Message Group ID + deduplication. Can only have <strong>SQS FIFO queues</strong> as subscribers. Throughput: 300 msg/s (3000 with batching). Use case: Fan-out with ordering guarantees."},
+{cat:"Security",q:"KMS Key Types?",a:"<strong>AWS Owned</strong> (free): SSE-S3, SSE-SQS default.<br><strong>AWS Managed</strong> (free): aws/service-name.<br><strong>Customer Managed</strong> ($1/mo): Full control, rotation, policies.<br><strong>Imported</strong> ($1/mo): Manual rotation only."},
+{cat:"Security",q:"KMS – copying encrypted snapshots cross-region?",a:"KMS keys are <strong>regional</strong>. When copying cross-region, snapshot is re-encrypted with a KMS key in the target region. Must specify target region KMS key."},
+{cat:"Security",q:"AWS WAF – where can it be deployed?",a:"<strong>ALB</strong>, API Gateway, CloudFront, AppSync, Cognito User Pool. Layer 7 (HTTP). Rules: IP filtering, SQL injection, XSS, geo-match, rate-based (DDoS), size constraints."},
+{cat:"Security",q:"Shield Standard vs Advanced?",a:"<strong>Standard</strong> (free): Auto Layer 3/4 DDoS protection for all AWS customers.<br><strong>Advanced</strong> ($3000/mo): 24/7 DRT team, cost protection during attacks, advanced metrics, auto WAF rules."},
+{cat:"Security",q:"GuardDuty – what does it analyze?",a:"ML-based threat detection. Inputs: <strong>CloudTrail</strong> (management + S3 data events), <strong>VPC Flow Logs</strong>, <strong>DNS Logs</strong>, <strong>EKS Audit Logs</strong>. Detects: crypto mining, compromised instances, unusual API calls."},
+{cat:"Security",q:"SSM Parameter Store vs Secrets Manager?",a:"<strong>Parameter Store</strong>: Free tier, no rotation, broad integration.<br><strong>Secrets Manager</strong>: $0.40/secret/mo, built-in auto-rotation (Lambda), native RDS/Redshift/DocumentDB integration, cross-account."},
+{cat:"Security",q:"What is Amazon Macie?",a:"ML-powered service to discover <strong>sensitive data (PII)</strong> in S3 buckets. Alerts via EventBridge. Use case: Compliance, data privacy, GDPR."},
+{cat:"Security",q:"ACM – key limitation?",a:"AWS Certificate Manager provides free public TLS certs with auto-renewal. Works with ELB, CloudFront, API Gateway. <strong>Cannot use ACM certs directly on EC2</strong> (must self-manage on EC2)."},
+{cat:"Security",q:"Cognito User Pool vs Identity Pool?",a:"<strong>User Pool</strong>: Authentication (sign-up/in), returns JWT tokens. Integrates with ALB, API Gateway.<br><strong>Identity Pool</strong>: Authorization, exchanges tokens for <strong>temporary AWS credentials</strong> (STS). Grants access to AWS services."},
+{cat:"Security",q:"Cognito User Pool – key features?",a:"MFA, email/phone verification, social login (Google, Facebook), SAML/OIDC federation, hosted UI, Lambda triggers (pre/post auth), adaptive authentication, compromised credentials detection."},
+{cat:"Security",q:"AWS Firewall Manager?",a:"Manage security rules across <strong>all accounts in Organization</strong>. Manages: WAF rules, Shield Advanced, Security Groups, Network Firewall, Route 53 Resolver DNS Firewall. Requires AWS Organizations."},
+{cat:"Security",q:"AWS Inspector vs GuardDuty vs Detective?",a:"<strong>Inspector</strong>: Vulnerability scanning (EC2, ECR, Lambda) – CVEs, network exposure.<br><strong>GuardDuty</strong>: Threat detection from logs (malicious activity).<br><strong>Detective</strong>: Root cause analysis AFTER GuardDuty finding."},
+{cat:"Security",q:"CloudHSM vs KMS?",a:"<strong>KMS</strong>: Shared multi-tenant HSM, AWS manages hardware, integrates with most services.<br><strong>CloudHSM</strong>: Dedicated single-tenant HSM, YOU manage keys, FIPS 140-2 Level 3, supports asymmetric encryption."},
+{cat:"Security",q:"ACM – DNS vs Email validation?",a:"<strong>DNS validation</strong> (recommended): Add CNAME to DNS, auto-renews forever.<br><strong>Email validation</strong>: Email sent to domain contacts, must manually renew. DNS validation works best with Route 53."},
+{cat:"Monitoring",q:"CloudWatch vs CloudTrail vs Config?",a:"<strong>CloudWatch</strong>: Performance metrics, logs, alarms.<br><strong>CloudTrail</strong>: API call audit (who did what when).<br><strong>Config</strong>: Resource configuration compliance over time (audit, not prevent)."},
+{cat:"Monitoring",q:"CloudWatch Agent – why needed?",a:"Default EC2 metrics don't include <strong>RAM or disk space</strong>. CloudWatch Agent (Unified) collects: memory, disk, swap, custom logs. Must install on EC2/on-premises."},
+{cat:"Monitoring",q:"EventBridge vs CloudWatch Events?",a:"EventBridge is the <strong>evolution</strong> of CloudWatch Events. Same underlying service + adds: Schema Registry, 3rd party SaaS events, custom event buses, archive & replay, resource-based policies."},
+{cat:"Monitoring",q:"AWS Config Rules – key behavior?",a:"Evaluate resource compliance (managed or custom Lambda rules). Trigger: on config change or periodic. <strong>Does NOT prevent actions</strong> (audit only). Can auto-remediate with SSM Automation Documents."},
+{cat:"Monitoring",q:"CloudTrail Insights?",a:"Detects <strong>unusual API activity</strong> in your account. Analyzes normal management events to create baseline, then alerts on anomalies (e.g., spike in TerminateInstance calls)."},
+{cat:"Storage",q:"Storage Gateway – 3 types?",a:"<strong>S3 File Gateway</strong>: NFS/SMB → S3 (with local cache).<br><strong>FSx File Gateway</strong>: SMB → FSx for Windows.<br><strong>Volume Gateway</strong>: iSCSI → S3 (Cached or Stored mode).<br><strong>Tape Gateway</strong>: Virtual tape library → S3/Glacier."},
+{cat:"Storage",q:"Volume Gateway – Cached vs Stored?",a:"<strong>Cached</strong>: Data in S3, frequently accessed data cached locally. Low latency for hot data.<br><strong>Stored</strong>: Full dataset on-premises, async backup to S3 as EBS snapshots. Low latency for ALL data."},
+{cat:"Storage",q:"Snow Family – when to use which?",a:"<strong>Snowcone</strong>: 8-14 TB, edge computing, small.<br><strong>Snowball Edge</strong>: 80 TB (Storage) or 42 TB (Compute), EC2/Lambda on device.<br><strong>Snowmobile</strong>: 100 PB, exabyte-scale. Rule: >10 TB use Snow, >10 PB use Snowmobile."},
+{cat:"Storage",q:"FSx – 4 file systems?",a:"<strong>FSx for Windows</strong>: SMB, NTFS, AD integration, Multi-AZ.<br><strong>FSx for Lustre</strong>: HPC, ML, 100s GB/s, integrates with S3.<br><strong>FSx for NetApp ONTAP</strong>: NFS/SMB/iSCSI, multi-protocol.<br><strong>FSx for OpenZFS</strong>: NFS, snapshots, compression."},
+{cat:"Storage",q:"FSx for Lustre – deployment types?",a:"<strong>Scratch</strong>: Temporary, high burst (6x faster), no replication, short-term processing.<br><strong>Persistent</strong>: Long-term, data replicated within same AZ, replace failed files in minutes."},
+{cat:"Storage",q:"S3 Transfer Acceleration?",a:"Uses CloudFront <strong>edge locations</strong> to speed up uploads to S3. Client uploads to nearest edge → AWS backbone → S3 bucket. Compatible with multi-part upload. Test tool available."},
+{cat:"Storage",q:"DataSync vs Transfer Family?",a:"<strong>DataSync</strong>: Move large data between on-prem/other clouds and AWS (S3, EFS, FSx). Agent-based, scheduled, bandwidth throttling.<br><strong>Transfer Family</strong>: SFTP/FTPS/FTP interface to S3/EFS. For partners using existing protocols."},
+{cat:"DR & Migration",q:"DR Strategies – RPO/RTO comparison?",a:"<strong>Backup & Restore</strong>: Hours/Hours ($)<br><strong>Pilot Light</strong>: Minutes/10s min ($$)<br><strong>Warm Standby</strong>: Seconds/Minutes ($$$)<br><strong>Multi-Site</strong>: Near zero/Near zero ($$$$)"},
+{cat:"DR & Migration",q:"What is Pilot Light DR?",a:"<strong>Core systems always running</strong> at minimum (e.g., RDS replicating). On disaster: scale up compute (start EC2/ASG), update DNS. Faster than Backup & Restore, cheaper than Warm Standby."},
+{cat:"DR & Migration",q:"DMS – Homogeneous vs Heterogeneous migration?",a:"<strong>Homogeneous</strong>: Same engine (Oracle→Oracle), direct migration.<br><strong>Heterogeneous</strong>: Different engines (Oracle→PostgreSQL), must use <strong>Schema Conversion Tool (SCT)</strong> first, then DMS."},
+{cat:"DR & Migration",q:"AWS Backup Vault Lock?",a:"WORM policy for backups. Once locked, <strong>even root cannot delete</strong> backups during retention period. Use case: Compliance requirements for immutable backups."},
+{cat:"DR & Migration",q:"Application Discovery Service – 2 modes?",a:"<strong>Agentless</strong> (Connector): VM inventory, config, performance (VMware only).<br><strong>Agent-based</strong>: System config, performance, network connections, running processes. Data goes to Migration Hub."},
+{cat:"DR & Migration",q:"MGN (Application Migration Service)?",a:"Replaces Server Migration Service. <strong>Lift-and-shift</strong> (rehost) physical/virtual/cloud servers to AWS. Continuous replication, minimal downtime cutover. Supports all OS."},
+{cat:"DR & Migration",q:"Elastic Disaster Recovery (DRS)?",a:"Continuous replication of servers to AWS (low-cost staging). On disaster: launch full-size instances in minutes. <strong>RPO: seconds, RTO: minutes</strong>. Replaces CloudEndure Disaster Recovery."},
+{cat:"Architecture",q:"Well-Architected Framework – 6 Pillars?",a:"1. Operational Excellence<br>2. Security<br>3. Reliability<br>4. Performance Efficiency<br>5. Cost Optimization<br>6. Sustainability<br>They are a <strong>synergy</strong>, not trade-offs."},
+{cat:"Architecture",q:"Serverless architecture pattern?",a:"API Gateway → Lambda → DynamoDB (+ DAX cache). Cognito for auth. S3 + CloudFront for static content. Step Functions for orchestration. <strong>Zero server management</strong>."},
+{cat:"Architecture",q:"3-tier stateful web app pattern?",a:"ELB → EC2 ASG (stateless) → RDS Multi-AZ + Read Replicas.<br>Sessions: ElastiCache Redis or DynamoDB.<br>Caching: ElastiCache (lazy loading).<br>Security: SG chaining (LB→EC2→DB)."},
+{cat:"Architecture",q:"When to use SQS as a buffer?",a:"Decouple front-end from database writes. Front-end → SQS (infinitely scalable) → back-end consumers write to DB. Prevents DB overload during traffic spikes. ASG scales consumers on queue depth."},
+{cat:"Architecture",q:"Event-driven: S3 → multiple consumers?",a:"S3 can only send 1 event per prefix to 1 destination. Solution: S3 → <strong>SNS Fan-out</strong> → multiple SQS queues. Or S3 → <strong>EventBridge</strong> (advanced filtering, multiple targets, archive/replay)."},
+{cat:"Architecture",q:"CloudFormation – StackSets?",a:"Deploy stacks across <strong>multiple accounts and regions</strong> with a single operation. Requires admin account. Use case: Deploy guardrails (Config rules, CloudTrail) across all org accounts."},
+{cat:"Architecture",q:"CloudFormation – Drift Detection?",a:"Detects when actual resource configuration <strong>differs from template</strong>. Shows which resources drifted and what changed. Does NOT auto-fix. Use case: Audit manual changes."},
+{cat:"Architecture",q:"CloudFormation – DeletionPolicy options?",a:"<strong>Delete</strong> (default): Resource deleted with stack.<br><strong>Retain</strong>: Keep resource after stack deletion.<br><strong>Snapshot</strong>: Create snapshot before deletion (EBS, RDS, Redshift). Protects critical data."},
+{cat:"Architecture",q:"Elastic Beanstalk – deployment policies?",a:"<strong>All at once</strong>: Fast, downtime.<br><strong>Rolling</strong>: Batches, reduced capacity.<br><strong>Rolling with additional batch</strong>: Full capacity maintained.<br><strong>Immutable</strong>: New ASG, safest, slow.<br><strong>Blue/Green</strong>: New environment + swap URL."},
+{cat:"Architecture",q:"AWS Outposts?",a:"AWS infrastructure <strong>on-premises</strong>. Same AWS APIs, tools, hardware. For: Low latency to on-prem systems, data residency, local data processing. Fully managed by AWS. Extends a VPC."},
+{cat:"Architecture",q:"AWS Wavelength?",a:"Deploy AWS compute at <strong>5G telecom edge</strong>. Ultra-low latency to mobile devices. Wavelength Zones inside carrier data centers. Use case: ML inference at edge, real-time gaming, AR/VR."},
+{cat:"Architecture",q:"AWS Local Zones?",a:"AWS infrastructure closer to <strong>large population centers</strong>. Extension of a Region. For: Single-digit ms latency (video rendering, real-time gaming, ML inference). Not all services available."},
+{cat:"Data & Analytics",q:"Athena – how to reduce costs?",a:"$5/TB scanned. Use <strong>columnar formats</strong> (Parquet, ORC) for 30-90% savings. Compress data. Partition datasets (by date, region). Use larger files (avoid many small files)."},
+{cat:"Data & Analytics",q:"Redshift vs Athena?",a:"<strong>Redshift</strong>: Provisioned cluster, complex joins, fast dashboards, data loaded into cluster.<br><strong>Athena</strong>: Serverless, query S3 directly, pay per scan, ad-hoc queries. Redshift Spectrum = query S3 from Redshift."},
+{cat:"Data & Analytics",q:"AWS Glue – key components?",a:"<strong>Crawlers</strong>: Auto-discover schemas.<br><strong>Data Catalog</strong>: Central metadata (used by Athena, Redshift Spectrum, EMR).<br><strong>ETL Jobs</strong>: Transform data (Spark-based).<br><strong>Job Bookmarks</strong>: Prevent reprocessing."},
+{cat:"Data & Analytics",q:"Lake Formation vs Glue?",a:"Lake Formation is <strong>built on top of Glue</strong>. Adds: centralized fine-grained access control (row/column level), data lake setup automation, cross-account access. Replaces complex S3 policies + IAM for data access."},
+{cat:"Data & Analytics",q:"Kinesis Data Streams – Shard capacity?",a:"<strong>Per shard</strong>: 1 MB/s in (1000 records/s), 2 MB/s out.<br>Consumers: Shared (2 MB/s per shard) vs Enhanced Fan-Out (2 MB/s per consumer per shard, push model, ~70ms latency)."},
+{cat:"Data & Analytics",q:"OpenSearch (Elasticsearch) – use cases?",a:"Full-text search, log analytics, clickstream analysis. Often paired with: <strong>Kinesis Firehose → OpenSearch</strong> for real-time log ingestion. Has built-in Kibana dashboards. Multi-AZ for production."},
+{cat:"Data & Analytics",q:"EMR – what is it?",a:"Managed <strong>Hadoop/Spark</strong> cluster. For big data processing (ETL, ML, web indexing). Node types: Master, Core (HDFS + tasks), Task (tasks only, use Spot). Integrates with S3 (EMRFS)."},
+{cat:"Data & Analytics",q:"QuickSight – key features?",a:"Serverless BI/visualization. <strong>SPICE</strong>: In-memory engine for fast queries. Row-level security. Integrates with: RDS, Redshift, Athena, S3, on-prem DBs. Pay per session pricing."},
+{cat:"Organizations",q:"Service Control Policies (SCPs) – key rules?",a:"• Do NOT apply to <strong>management account</strong><br>• Must have explicit Allow from root through each OU<br>• Restrict Users AND Roles (including root in member accounts)<br>• Do not grant permissions, only restrict"},
+{cat:"Organizations",q:"IAM Identity Center (SSO)?",a:"Single sign-on for all AWS accounts + SAML apps. Permission Sets define access per account. Supports: Built-in store, Active Directory, external IdP. <strong>ABAC</strong>: Permissions based on user attributes."},
+{cat:"Cost",q:"Savings Plans – 2 types?",a:"<strong>Compute Savings Plans</strong>: Up to 66% off, applies to EC2 + Fargate + Lambda, any region/family/OS.<br><strong>EC2 Instance Savings Plans</strong>: Up to 72% off, locked to instance family + region, flexible OS/tenancy."},
+{cat:"Cost",q:"S3 cost optimization strategies?",a:"• Lifecycle rules (transition to cheaper tiers)<br>• S3 Intelligent-Tiering (auto-moves objects)<br>• S3 Analytics (recommends transitions)<br>• Requester Pays (caller pays transfer)<br>• S3 Select / Glacier Select (retrieve subset)"},
+{cat:"Cost",q:"AWS Compute Optimizer?",a:"ML-based recommendations for <strong>right-sizing</strong>: EC2, ASG, Lambda, EBS, ECS on Fargate. Analyzes CloudWatch metrics. Recommends instance types, memory settings. Reduces costs 25%+ typically."},
+{cat:"Cost",q:"Reserved Instances – key options?",a:"<strong>Payment</strong>: All Upfront (max discount) > Partial > No Upfront.<br><strong>Term</strong>: 1 year or 3 years (more discount).<br><strong>Scope</strong>: Regional (capacity + AZ flexibility) or Zonal (capacity reservation in specific AZ)."},
+],
+clf: [],
+aif: []
+};
+
+let activeTab = 'saa';
+let activeFilter = 'All';
+let flippedSets = { saa: new Set(), clf: new Set(), aif: new Set() };
+let currentUser = null;
+let db = null;
+
+// ===== FIREBASE CONFIG =====
+// Replace with your Firebase project config
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+db = firebase.firestore();
+
+function signIn() { auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }
+function signOut() { auth.signOut(); }
+
+auth.onAuthStateChanged(async user => {
+  const bar = document.getElementById('authBar');
+  if (user) {
+    currentUser = user;
+    bar.innerHTML = `<img src="${user.photoURL}" alt=""><span>${user.displayName.split(' ')[0]}</span><button onclick="signOut()">Sign out</button>`;
+    await loadProgress();
+  } else {
+    currentUser = null;
+    bar.innerHTML = `<button onclick="signIn()">Sign in with Google</button>`;
+    flippedSets = { saa: new Set(), clf: new Set(), aif: new Set() };
+  }
+  render();
+});
+
+async function loadProgress() {
+  if (!currentUser) return;
+  const doc = await db.collection('progress').doc(currentUser.uid).get();
+  if (doc.exists) {
+    const data = doc.data();
+    Object.keys(flippedSets).forEach(tab => {
+      flippedSets[tab] = new Set(data[tab] || []);
+    });
+  }
+}
+
+async function saveProgress() {
+  if (!currentUser) return;
+  const data = {};
+  Object.keys(flippedSets).forEach(tab => { data[tab] = [...flippedSets[tab]]; });
+  await db.collection('progress').doc(currentUser.uid).set(data);
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  activeFilter = 'All';
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', ['saa','clf','aif'][i] === tab));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.toggle('active', t.id === 'tab-' + tab));
+  if (certData[tab].length) renderFilters();
+  render();
+}
+
+function getCards() { return certData[activeTab]; }
+
+function render() {
+  const cards = getCards();
+  if (!cards.length) return;
+  const search = document.getElementById('searchInput-' + activeTab)?.value.toLowerCase() || '';
+  const filtered = cards.filter(c =>
+    (activeFilter === 'All' || c.cat === activeFilter) &&
+    (c.q.toLowerCase().includes(search) || c.a.toLowerCase().includes(search))
+  );
+  const container = document.getElementById('cardContainer-' + activeTab);
+  container.innerHTML = filtered.map(c => {
+    const idx = cards.indexOf(c);
+    const reviewed = flippedSets[activeTab].has(idx) ? ' reviewed' : '';
+    return `
+    <div class="flip-card${reviewed}" onclick="this.classList.toggle('flipped'); markFlipped(${idx}, this)">
+      <div class="flip-card-inner">
+        <div class="flip-card-front"><h3>${c.cat}</h3><p>${c.q}</p><span class="star">⭐</span><span class="hint">Click to flip →</span></div>
+        <div class="flip-card-back"><p>${c.a}</p></div>
+      </div>
+    </div>
+  `}).join('');
+  document.getElementById('showing-' + activeTab).textContent = filtered.length;
+  document.getElementById('total-' + activeTab).textContent = cards.length;
+  updateProgress();
+}
+
+function markFlipped(idx, el) {
+  flippedSets[activeTab].add(idx);
+  el.classList.add('reviewed');
+  saveProgress();
+  document.getElementById('flippedCount-' + activeTab).textContent = flippedSets[activeTab].size;
+  updateProgress();
+}
+
+function updateProgress() {
+  const cards = getCards();
+  if (!cards.length) return;
+  const pct = (flippedSets[activeTab].size / cards.length) * 100;
+  document.getElementById('progressFill-' + activeTab).style.width = pct + '%';
+}
+
+function setFilter(cat) {
+  activeFilter = cat;
+  document.querySelectorAll('#filters-' + activeTab + ' button').forEach(b => b.classList.toggle('active', b.textContent === cat));
+  render();
+}
+
+function renderFilters() {
+  const cats = [...new Set(getCards().map(c => c.cat))];
+  const el = document.getElementById('filters-' + activeTab);
+  el.innerHTML = ['All', ...cats].map(c =>
+    `<button class="${c === 'All' ? 'active' : ''}" onclick="setFilter('${c}')">${c}</button>`
+  ).join('');
+}
+
+function shuffleCards() {
+  const cards = getCards();
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  render();
+}
+
+// Init
+renderFilters();
+document.getElementById('searchInput-saa').addEventListener('input', render);
+render();
+</script>
+</body>
+</html>
